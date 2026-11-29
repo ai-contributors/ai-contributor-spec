@@ -168,7 +168,7 @@ _Earns Level 1 (Hardened). With AI instructions, AI-output licensing, authorship
 
 **Verify (contributor):** A direct push to `main` from a local branch is rejected with "protected branch." A PR opened and approved only by a bot account cannot be merged.
 
-**Verify (auditor will check):** branch protection is a hosted setting; the auditor calls the GitHub API (`gh api repos/<owner>/<repo>/branches/<default>/protection`) per [`audit-collect.ts` `ruleBranchProtection`](skills/ai-contributor-audit/scripts/audit-collect.ts) and records `derived_status` from the response. Without a token that has admin:repo scope the row demotes to `Warning` — the auditor's evidence is the API response, not your local push attempt. Disclose the token tier (`gh auth status`) in the audit log so the demotion is auditable.
+**Verify (auditor will check):** Branch protection is a hosted setting. The auditor first checks [active branch rules](https://docs.github.com/en/rest/repos/rules#get-rules-for-a-branch). If no applicable protection rule is detected, it falls back to [legacy branch protection](https://docs.github.com/en/rest/branches/branch-protection#get-branch-protection). For fine-grained tokens, GitHub documents **Metadata** read access for the rules endpoint and **Administration** read access for the legacy endpoint. Use the API responses as evidence and record any access limits in the audit log.
 
 **Scored as:** `Branch Protection`, `Human Review Required`, `CODEOWNERS` in [`.ai-contributor-audit/AI-CONTRIBUTOR-CHECKLIST.md`](.ai-contributor-audit/AI-CONTRIBUTOR-CHECKLIST.md).
 
@@ -348,7 +348,7 @@ _Earns Level 1 (Hardened). With AI instructions, AI-output licensing, authorship
 
 **Verify (contributor):** Create a feature branch, commit a fake but recognized secret (e.g. `AKIAIOSFODNN7EXAMPLE`), then run `git push origin <branch>`. The push is rejected, either by GitHub push protection or by the local secretlint / gitleaks hook.
 
-**Verify (auditor will check):** secret scanning and push protection are hosted settings; the auditor calls the GitHub API (`security_and_analysis.secret_scanning.status`, `security_and_analysis.secret_scanning_push_protection.status`) per [`audit-collect.ts` `ruleSecretScanning` / `rulePushProtection`](skills/ai-contributor-audit/scripts/audit-collect.ts). A token without admin:repo scope cannot read these fields; the rows demote to `Warning`. Disclose the token tier in the audit log.
+**Verify (auditor will check):** For secret scanning, the auditor checks the [repository secret-scanning alerts endpoint](https://docs.github.com/en/rest/secret-scanning/secret-scanning#list-secret-scanning-alerts-for-a-repository) and can also detect local scanning tools. GitHub requires a repository or organization administrator for that endpoint. A fine-grained token also needs **Secret scanning alerts** read access. For push protection, the auditor reads `security_and_analysis.secret_scanning_push_protection.status` from [Get a repository](https://docs.github.com/en/rest/repos/repos#get-a-repository). GitHub includes that block for repository admins or organization owners or security managers. If hosted evidence is unavailable, record the limitation in the audit log.
 
 **Scored as:** `Secret Scanning`, `Push Protection` in [`.ai-contributor-audit/AI-CONTRIBUTOR-CHECKLIST.md`](.ai-contributor-audit/AI-CONTRIBUTOR-CHECKLIST.md).
 
